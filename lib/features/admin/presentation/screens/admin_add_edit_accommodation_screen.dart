@@ -71,11 +71,8 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
     if (widget.id != null) {
       _loadDetails();
     } else {
-      // Default mock images for new stay
-      _imageUrls.addAll([
-        'https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&q=80&w=300',
-        'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=300',
-      ]);
+      // Start with an empty gallery for a new stay
+      _imageUrls.clear();
     }
   }
 
