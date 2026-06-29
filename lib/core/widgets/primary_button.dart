@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_radius.dart';
 import '../../app/theme/app_typography.dart';
+import '../../app/theme/app_dimensions.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String text;
@@ -54,7 +55,7 @@ class PrimaryButton extends StatelessWidget {
     final gradientColors = hasGradient ? AppColors.primaryGradient : [backgroundColor, backgroundColor];
 
     return Container(
-      height: 48,
+      height: AppDimensions.primaryButtonHeight,
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: gradientColors,

@@ -133,7 +133,7 @@ class AdminReportDetailsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        report.reportReason,
+                        report.reason,
                         style: AppTypography.headlineSm.copyWith(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 4),
@@ -177,7 +177,7 @@ class AdminReportDetailsScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.lg),
 
                 // Resolve / Dismiss Action buttons (visible if Pending)
-                if (report.status == 'PENDING') ...[
+                if (report.status.toUpperCase() == 'PENDING') ...[
                   Row(
                     children: [
                       Expanded(
@@ -186,7 +186,7 @@ class AdminReportDetailsScreen extends ConsumerWidget {
                           onPressed: () => _handleStatusChange(
                             context,
                             ref,
-                            'DISMISSED',
+                            'dismissed',
                             report.accommodationName,
                           ),
                         ),
@@ -199,7 +199,7 @@ class AdminReportDetailsScreen extends ConsumerWidget {
                           onPressed: () => _handleStatusChange(
                             context,
                             ref,
-                            'RESOLVED',
+                            'resolved',
                             report.accommodationName,
                           ),
                         ),

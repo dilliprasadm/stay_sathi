@@ -1,92 +1,154 @@
 import 'facility.dart';
 
+/// Represents a pilgrim accommodation listing in the StaySathi platform.
+///
+/// This model covers all fields required for rendering listings,
+/// search results, place details, and admin management views.
+/// Designed to be backend-ready for future API integration.
 class Accommodation {
+  /// Unique identifier for this accommodation.
   final String id;
-  final String name;
+
+  /// Display title of the accommodation (e.g. "Parmarth Niketan Ashram").
+  final String title;
+
+  /// Category identifier this accommodation belongs to (e.g. "ashrams", "dharamshalas").
   final String categoryId;
+
+  /// Detailed description of the accommodation.
   final String description;
-  final List<String> imageUrls;
+
+  /// List of image URLs for the accommodation gallery.
+  final List<String> images;
+
+  /// Full street address.
   final String address;
+
+  /// City or locality (e.g. "Rishikesh").
   final String city;
+
+  /// State or administrative region (e.g. "Uttarakhand").
   final String state;
+
+  /// Latitude coordinate for map display, if available.
   final double? latitude;
+
+  /// Longitude coordinate for map display, if available.
   final double? longitude;
+
+  /// Name of the primary contact person.
+  final String? contactName;
+
+  /// Phone number for contact or bookings.
   final String contactPhone;
-  final String? contactEmail;
-  final double price; // 0.0 means free
+
+  /// Price per night in INR. A value of 0.0 indicates a free stay.
+  final double price;
+
+  /// Whether this accommodation offers free stays.
   final bool isFree;
-  final String timings;
+
+  /// Opening time as a formatted string (e.g. "6:00 AM").
+  final String? openingTime;
+
+  /// Closing time as a formatted string (e.g. "10:00 PM").
+  final String? closingTime;
+
+  /// List of facilities/amenities available.
   final List<Facility> facilities;
-  final bool isVerified;
+
+  /// Average user rating on a 0.0–5.0 scale.
   final double rating;
-  final int reviewsCount;
+
+  /// Total number of reviews received.
+  final int reviewCount;
+
+  /// Whether this listing has been verified by the StaySathi team.
+  final bool verified;
+
+  /// Whether this listing is featured/promoted on the home screen.
+  final bool featured;
+
+  /// Timestamp when this listing was last updated.
+  final DateTime? lastUpdated;
+
+  /// House rules or guidelines for guests.
   final List<String> rules;
 
   const Accommodation({
     required this.id,
-    required this.name,
+    required this.title,
     required this.categoryId,
     required this.description,
-    required this.imageUrls,
+    required this.images,
     required this.address,
     required this.city,
     required this.state,
     this.latitude,
     this.longitude,
+    this.contactName,
     required this.contactPhone,
-    this.contactEmail,
     required this.price,
     required this.isFree,
-    required this.timings,
+    this.openingTime,
+    this.closingTime,
     required this.facilities,
-    required this.isVerified,
-    required this.rating,
-    required this.reviewsCount,
-    required this.rules,
+    this.rating = 0.0,
+    this.reviewCount = 0,
+    this.verified = false,
+    this.featured = false,
+    this.lastUpdated,
+    this.rules = const [],
   });
 
   Accommodation copyWith({
     String? id,
-    String? name,
+    String? title,
     String? categoryId,
     String? description,
-    List<String>? imageUrls,
+    List<String>? images,
     String? address,
     String? city,
     String? state,
     double? latitude,
     double? longitude,
+    String? contactName,
     String? contactPhone,
-    String? contactEmail,
     double? price,
     bool? isFree,
-    String? timings,
+    String? openingTime,
+    String? closingTime,
     List<Facility>? facilities,
-    bool? isVerified,
     double? rating,
-    int? reviewsCount,
+    int? reviewCount,
+    bool? verified,
+    bool? featured,
+    DateTime? lastUpdated,
     List<String>? rules,
   }) {
     return Accommodation(
       id: id ?? this.id,
-      name: name ?? this.name,
+      title: title ?? this.title,
       categoryId: categoryId ?? this.categoryId,
       description: description ?? this.description,
-      imageUrls: imageUrls ?? this.imageUrls,
+      images: images ?? this.images,
       address: address ?? this.address,
       city: city ?? this.city,
       state: state ?? this.state,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
+      contactName: contactName ?? this.contactName,
       contactPhone: contactPhone ?? this.contactPhone,
-      contactEmail: contactEmail ?? this.contactEmail,
       price: price ?? this.price,
       isFree: isFree ?? this.isFree,
-      timings: timings ?? this.timings,
+      openingTime: openingTime ?? this.openingTime,
+      closingTime: closingTime ?? this.closingTime,
       facilities: facilities ?? this.facilities,
-      isVerified: isVerified ?? this.isVerified,
       rating: rating ?? this.rating,
-      reviewsCount: reviewsCount ?? this.reviewsCount,
+      reviewCount: reviewCount ?? this.reviewCount,
+      verified: verified ?? this.verified,
+      featured: featured ?? this.featured,
+      lastUpdated: lastUpdated ?? this.lastUpdated,
       rules: rules ?? this.rules,
     );
   }
@@ -94,26 +156,32 @@ class Accommodation {
   factory Accommodation.fromJson(Map<String, dynamic> json) {
     return Accommodation(
       id: json['id'] as String,
-      name: json['name'] as String,
+      title: json['title'] as String,
       categoryId: json['categoryId'] as String,
       description: json['description'] as String,
-      imageUrls: List<String>.from(json['imageUrls'] as List),
+      images: List<String>.from(json['images'] as List),
       address: json['address'] as String,
       city: json['city'] as String,
       state: json['state'] as String,
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
+      contactName: json['contactName'] as String?,
       contactPhone: json['contactPhone'] as String,
-      contactEmail: json['contactEmail'] as String?,
       price: (json['price'] as num).toDouble(),
       isFree: json['isFree'] as bool? ?? false,
-      timings: json['timings'] as String,
-      facilities: (json['facilities'] as List)
-          .map((f) => Facility.fromJson(f as Map<String, dynamic>))
-          .toList(),
-      isVerified: json['isVerified'] as bool? ?? false,
-      rating: (json['rating'] as num).toDouble(),
-      reviewsCount: json['reviewsCount'] as int? ?? 0,
+      openingTime: json['openingTime'] as String?,
+      closingTime: json['closingTime'] as String?,
+      facilities: (json['facilities'] as List?)
+              ?.map((f) => Facility.fromJson(f as Map<String, dynamic>))
+              .toList() ??
+          [],
+      rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
+      reviewCount: json['reviewCount'] as int? ?? 0,
+      verified: json['verified'] as bool? ?? false,
+      featured: json['featured'] as bool? ?? false,
+      lastUpdated: json['lastUpdated'] != null
+          ? DateTime.parse(json['lastUpdated'] as String)
+          : null,
       rules: List<String>.from(json['rules'] as List? ?? []),
     );
   }
@@ -121,25 +189,53 @@ class Accommodation {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'name': name,
+      'title': title,
       'categoryId': categoryId,
       'description': description,
-      'imageUrls': imageUrls,
+      'images': images,
       'address': address,
       'city': city,
       'state': state,
       'latitude': latitude,
       'longitude': longitude,
+      'contactName': contactName,
       'contactPhone': contactPhone,
-      'contactEmail': contactEmail,
       'price': price,
       'isFree': isFree,
-      'timings': timings,
+      'openingTime': openingTime,
+      'closingTime': closingTime,
       'facilities': facilities.map((f) => f.toJson()).toList(),
-      'isVerified': isVerified,
       'rating': rating,
-      'reviewsCount': reviewsCount,
+      'reviewCount': reviewCount,
+      'verified': verified,
+      'featured': featured,
+      'lastUpdated': lastUpdated?.toIso8601String(),
       'rules': rules,
     };
   }
+
+  /// Returns a formatted timing string combining opening and closing times.
+  String get timings {
+    if (openingTime != null && closingTime != null) {
+      return '$openingTime – $closingTime';
+    }
+    if (openingTime != null) return 'Opens $openingTime';
+    if (closingTime != null) return 'Until $closingTime';
+    return 'Open 24 hours';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Accommodation &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          categoryId == other.categoryId;
+
+  @override
+  int get hashCode => Object.hash(id, title, categoryId);
+
+  @override
+  String toString() => 'Accommodation(id: $id, title: $title, city: $city)';
 }

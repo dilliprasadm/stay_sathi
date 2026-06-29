@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
-import 'outlined_button.dart';
+import 'secondary_button.dart';
 import 'primary_button.dart';
 
 class StickyBottomCta extends StatelessWidget {
@@ -46,7 +46,7 @@ class StickyBottomCta extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: CustomOutlinedButton(
+            child: SecondaryButton(
               text: directionsLabel,
               onPressed: onDirectionsPressed,
               icon: Icons.directions_outlined,

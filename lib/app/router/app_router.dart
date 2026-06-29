@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../../models/search_criteria.dart';
+import 'app_routes.dart';
 
 import '../../features/admin/presentation/screens/admin_accommodations_screen.dart';
 import '../../features/admin/presentation/screens/admin_add_edit_accommodation_screen.dart';
@@ -21,6 +23,7 @@ import '../../features/reviews/presentation/screens/reviews_screen.dart';
 import '../../features/saved/presentation/screens/saved_screen.dart';
 import '../../features/search/presentation/screens/search_results_screen.dart';
 import '../../features/search/presentation/screens/search_screen.dart';
+import '../../features/search/presentation/screens/filter_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -29,10 +32,11 @@ final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(d
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/splash',
+    initialLocation: AppRoutes.splashPath,
     routes: [
       GoRoute(
-        path: '/splash',
+        name: AppRoutes.splash,
+        path: AppRoutes.splashPath,
         builder: (context, state) => const SplashScreen(),
       ),
       ShellRoute(
@@ -42,25 +46,29 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         routes: [
           GoRoute(
-            path: '/home',
+            name: AppRoutes.home,
+            path: AppRoutes.homePath,
             pageBuilder: (context, state) => const NoTransitionPage(
               child: HomeScreen(),
             ),
           ),
           GoRoute(
-            path: '/explore',
+            name: AppRoutes.explore,
+            path: AppRoutes.explorePath,
             pageBuilder: (context, state) => const NoTransitionPage(
               child: ExploreScreen(),
             ),
           ),
           GoRoute(
-            path: '/saved',
+            name: AppRoutes.saved,
+            path: AppRoutes.savedPath,
             pageBuilder: (context, state) => const NoTransitionPage(
               child: SavedScreen(),
             ),
           ),
           GoRoute(
-            path: '/more',
+            name: AppRoutes.more,
+            path: AppRoutes.morePath,
             pageBuilder: (context, state) => const NoTransitionPage(
               child: MoreScreen(),
             ),
@@ -68,24 +76,29 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(
-        path: '/search',
+        name: AppRoutes.search,
+        path: AppRoutes.searchPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const SearchScreen(),
       ),
       GoRoute(
-        path: '/search-results',
+        name: AppRoutes.filters,
+        path: AppRoutes.filtersPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const FilterScreen(),
+      ),
+      GoRoute(
+        name: AppRoutes.searchResults,
+        path: AppRoutes.searchResultsPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
-          final query = state.uri.queryParameters['q'];
-          final category = state.uri.queryParameters['category'];
-          return SearchResultsScreen(
-            query: query,
-            category: category,
-          );
+          final criteria = SearchCriteria.fromQueryParameters(state.uri.queryParameters);
+          return SearchResultsScreen(criteria: criteria);
         },
       ),
       GoRoute(
-        path: '/place/:id',
+        name: AppRoutes.placeDetails,
+        path: AppRoutes.placeDetailsPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
@@ -93,7 +106,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/place/:id/reviews',
+        name: AppRoutes.placeReviews,
+        path: AppRoutes.placeReviewsPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
@@ -101,7 +115,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/place/:id/report',
+        name: AppRoutes.placeReport,
+        path: AppRoutes.placeReportPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
@@ -109,28 +124,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/report-success',
+        name: AppRoutes.reportSuccess,
+        path: AppRoutes.reportSuccessPath,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const ReportSuccessScreen(),
+        builder: (context, state) {
+          final accommodationId = state.uri.queryParameters['accommodationId'] ?? '';
+          return ReportSuccessScreen(accommodationId: accommodationId);
+        },
       ),
       // Admin Routes
       GoRoute(
-        path: '/admin',
+        name: AppRoutes.adminDashboard,
+        path: AppRoutes.adminDashboardPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AdminDashboardScreen(),
       ),
       GoRoute(
-        path: '/admin/accommodations',
+        name: AppRoutes.adminListings,
+        path: AppRoutes.adminListingsPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AdminAccommodationsScreen(),
       ),
       GoRoute(
-        path: '/admin/accommodations/add',
+        name: AppRoutes.addAccommodation,
+        path: AppRoutes.addAccommodationPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AdminAddEditAccommodationScreen(),
       ),
       GoRoute(
-        path: '/admin/accommodations/edit/:id',
+        name: AppRoutes.editAccommodation,
+        path: AppRoutes.editAccommodationPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
           final id = state.pathParameters['id'];
@@ -138,12 +161,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
-        path: '/admin/reports',
+        name: AppRoutes.adminReports,
+        path: AppRoutes.adminReportsPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AdminReportsScreen(),
       ),
       GoRoute(
-        path: '/admin/reports/:id',
+        name: AppRoutes.adminReportDetails,
+        path: AppRoutes.adminReportDetailsPath,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
@@ -164,13 +189,13 @@ class AppMainLayout extends StatelessWidget {
 
   int _calculateSelectedIndex(BuildContext context) {
     final String location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/explore')) {
+    if (location.startsWith(AppRoutes.explorePath)) {
       return 1;
     }
-    if (location.startsWith('/saved')) {
+    if (location.startsWith(AppRoutes.savedPath)) {
       return 2;
     }
-    if (location.startsWith('/more')) {
+    if (location.startsWith(AppRoutes.morePath)) {
       return 3;
     }
     return 0;
@@ -179,16 +204,16 @@ class AppMainLayout extends StatelessWidget {
   void _onItemTapped(int index, BuildContext context) {
     switch (index) {
       case 0:
-        context.go('/home');
+        context.goNamed(AppRoutes.home);
         break;
       case 1:
-        context.go('/explore');
+        context.goNamed(AppRoutes.explore);
         break;
       case 2:
-        context.go('/saved');
+        context.goNamed(AppRoutes.saved);
         break;
       case 3:
-        context.go('/more');
+        context.goNamed(AppRoutes.more);
         break;
     }
   }

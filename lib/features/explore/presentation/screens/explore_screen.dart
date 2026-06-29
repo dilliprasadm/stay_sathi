@@ -80,7 +80,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           transform: isSelected
-                              ? (Matrix4.identity()..translate(0.0, -8.0, 0.0))
+                              ? Matrix4.translationValues(0.0, -8.0, 0.0)
                               : Matrix4.identity(),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -99,7 +99,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                   ],
                                 ),
                                 child: Text(
-                                  stay.name.split(' ').first, // Show short first word
+                                  stay.title.split(' ').first, // Show short first word
                                   style: AppTypography.labelSm.copyWith(
                                     color: isSelected ? Colors.white : AppColors.onSurface,
                                     fontWeight: FontWeight.bold,

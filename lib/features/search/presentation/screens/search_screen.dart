@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/category_card.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
+import '../../../../models/search_criteria.dart';
 import '../../../home/presentation/providers/home_providers.dart';
 import '../providers/search_providers.dart';
 
+/// Screen responsible for entering search terms, pre-selecting quick city/category filters,
+/// and viewing/clearing recent search queries history.
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -19,51 +24,66 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
+    _searchController.addListener(_onTextChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(searchFiltersProvider.notifier).reset();
+      ref.read(searchCriteriaProvider.notifier).reset();
     });
   }
 
   @override
   void dispose() {
+    _searchController.removeListener(_onTextChanged);
     _searchController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
-  void _triggerSearch() {
-    final filters = ref.read(searchFiltersProvider);
-    final queryParams = <String, String>{};
-    if (_searchController.text.isNotEmpty) {
-      queryParams['q'] = _searchController.text;
-    }
-    if (filters.categoryId != null) {
-      queryParams['category'] = filters.categoryId!;
-    }
-    if (filters.maxPrice != null) {
-      queryParams['maxPrice'] = filters.maxPrice!.toStringAsFixed(0);
-    }
-    if (filters.onlyVerified) {
-      queryParams['verified'] = 'true';
-    }
+  void _onTextChanged() {
+    setState(() {}); // Redraw suffix icons when text changes
+  }
 
-    context.push(
-      Uri(path: '/search-results', queryParameters: queryParams).toString(),
+  void _submitSearch(String query) {
+    final cleanQuery = query.trim();
+    if (cleanQuery.isEmpty) return;
+
+    // Save to history
+    ref.read(recentSearchesProvider.notifier).addQuery(cleanQuery);
+
+    final filters = ref.read(searchCriteriaProvider);
+    final criteria = SearchCriteria(
+      query: cleanQuery,
+      categoryId: filters.categoryId,
+      maxPrice: filters.maxPrice,
+      verifiedOnly: filters.verifiedOnly,
     );
+
+    // Route to Search Results with query parameters
+    context.push(Uri(path: '/search-results', queryParameters: criteria.toQueryParameters()).toString());
   }
 
   @override
   Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(homeCategoriesProvider);
-    final filters = ref.watch(searchFiltersProvider);
+    final recentSearchesAsync = ref.watch(recentSearchesProvider);
+
+    final popularCities = const [
+      'Tirupati',
+      'Varanasi',
+      'Rishikesh',
+      'Haridwar',
+      'Amritsar',
+    ];
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(
-          'Search & Filters',
+          'Search Stays',
           style: AppTypography.titleLg.copyWith(fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
@@ -71,150 +91,192 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           onPressed: () => context.pop(),
         ),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.marginMobile),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Search Input Field
-              Text(
-                'Where are you going?',
-                style: AppTypography.titleMd.copyWith(fontWeight: FontWeight.bold),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // 1. Search input + filter button
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.marginMobile,
+                vertical: AppSpacing.sm,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              TextField(
+              child: TextField(
                 controller: _searchController,
+                focusNode: _focusNode,
                 autofocus: true,
                 style: AppTypography.bodyLg,
+                textInputAction: TextInputAction.search,
+                onSubmitted: _submitSearch,
                 decoration: InputDecoration(
-                  hintText: 'City name, state, or specific stay...',
+                  hintText: 'City, state, or specific stay...',
                   prefixIcon: const Icon(Icons.search, color: AppColors.onSurfaceVariant),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.clear),
-                    onPressed: () => _searchController.clear(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              // Categories selection
-              Text(
-                'Stay Type',
-                style: AppTypography.titleMd.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              categoriesAsync.when(
-                data: (categories) => Wrap(
-                  spacing: 8.0,
-                  runSpacing: 8.0,
-                  children: categories.map((cat) {
-                    final isSelected = filters.categoryId == cat.id;
-                    return ChoiceChip(
-                      label: Text(cat.title),
-                      selected: isSelected,
-                      selectedColor: AppColors.primary,
-                      backgroundColor: AppColors.surfaceContainerLow,
-                      labelStyle: AppTypography.bodyMd.copyWith(
-                        color: isSelected ? Colors.white : AppColors.onSurface,
-                        fontWeight: FontWeight.w500,
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_searchController.text.isNotEmpty)
+                        IconButton(
+                          icon: const Icon(Icons.clear, size: 20),
+                          onPressed: () {
+                            _searchController.clear();
+                          },
+                        ),
+                      IconButton(
+                        icon: const Icon(Icons.tune, color: AppColors.primary),
+                        onPressed: () {
+                          // Unfocus keyboard and navigate to filter screen
+                          _focusNode.unfocus();
+                          ref.read(searchCriteriaProvider.notifier).setQuery(_searchController.text);
+                          context.pushNamed(AppRoutes.filters);
+                        },
                       ),
-                      onSelected: (selected) {
-                        ref.read(searchFiltersProvider.notifier).setCategory(
-                              selected ? cat.id : null,
-                            );
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: AppSpacing.md),
+
+                    // 2. Recent Searches
+                    recentSearchesAsync.when(
+                      data: (history) {
+                        if (history.isEmpty) return const SizedBox();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginMobile),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Recent Searches',
+                                    style: AppTypography.titleSm.copyWith(fontWeight: FontWeight.bold),
+                                  ),
+                                  TextButton(
+                                    onPressed: () {
+                                      ref.read(recentSearchesProvider.notifier).clearHistory();
+                                    },
+                                    child: const Text('Clear All'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            ListView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: history.take(4).length,
+                              itemBuilder: (context, index) {
+                                final query = history[index];
+                                return ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginMobile),
+                                  leading: const Icon(Icons.history, color: AppColors.onSurfaceVariant),
+                                  title: Text(query, style: AppTypography.bodyMd),
+                                  trailing: const Icon(Icons.north_west, size: 16, color: AppColors.onSurfaceVariant),
+                                  onTap: () {
+                                    _submitSearch(query);
+                                  },
+                                );
+                              },
+                            ),
+                            const Divider(height: 32),
+                          ],
+                        );
                       },
-                    );
-                  }).toList(),
-                ),
-                error: (err, stack) => const Text('Failed to load categories'),
-                loading: () => const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              // Verification status switch
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerLow,
-                  borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-                  border: Border.all(color: AppColors.surfaceContainer),
-                ),
-                child: SwitchListTile(
-                  title: Text(
-                    'Verified Listings Only',
-                    style: AppTypography.titleSm.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    'Show accommodations reviewed and verified by StaySathi admins',
-                    style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
-                  ),
-                  value: filters.onlyVerified,
-                  activeThumbColor: AppColors.primary,
-                  onChanged: (val) {
-                    ref.read(searchFiltersProvider.notifier).toggleVerified();
-                  },
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-
-              // Pricing filters
-              Text(
-                'Price Range (Per Night)',
-                style: AppTypography.titleMd.copyWith(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Free Stays',
-                    style: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    filters.maxPrice == null
-                        ? 'Any Price'
-                        : filters.maxPrice == 0.0
-                            ? 'Free Only'
-                            : 'Up to ₹${filters.maxPrice!.toStringAsFixed(0)}',
-                    style: AppTypography.bodyMd.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
+                      error: (error, stack) => const SizedBox(),
+                      loading: () => const SizedBox(),
                     ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: filters.maxPrice ?? 1000.0,
-                min: 0.0,
-                max: 1000.0,
-                divisions: 10,
-                activeColor: AppColors.primary,
-                inactiveColor: AppColors.surfaceContainer,
-                label: filters.maxPrice == 0.0
-                    ? 'Free'
-                    : '₹${filters.maxPrice?.toStringAsFixed(0)}',
-                onChanged: (val) {
-                  ref.read(searchFiltersProvider.notifier).setMaxPrice(
-                        val == 1000.0 ? null : val,
-                      );
-                },
-              ),
-              const SizedBox(height: AppSpacing.xxl),
 
-              // Search Trigger
-              SizedBox(
-                width: double.infinity,
-                child: PrimaryButton(
-                  text: 'Search Accommodations',
-                  onPressed: _triggerSearch,
-                  icon: Icons.search,
+                    // 3. Popular Cities
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginMobile),
+                      child: Text(
+                        'Popular Cities',
+                        style: AppTypography.titleSm.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginMobile),
+                      child: Wrap(
+                        spacing: 8.0,
+                        runSpacing: 8.0,
+                        children: popularCities.map((city) {
+                          return ActionChip(
+                            avatar: const Icon(Icons.location_on, size: 16, color: AppColors.primary),
+                            label: Text(city),
+                            labelStyle: AppTypography.bodyMd.copyWith(fontWeight: FontWeight.w500),
+                            backgroundColor: AppColors.surfaceContainerLow,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+                              side: const BorderSide(color: Colors.transparent),
+                            ),
+                            onPressed: () {
+                              _submitSearch(city);
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                    const Divider(height: 48),
+
+                    // 4. Categories Shortcuts
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginMobile),
+                      child: Text(
+                        'Browse by Stay Type',
+                        style: AppTypography.titleSm.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    SizedBox(
+                      height: 52,
+                      child: categoriesAsync.when(
+                        data: (categories) => ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginMobile),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: categories.length,
+                          itemBuilder: (context, index) {
+                            final category = categories[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 8.0),
+                              child: CategoryCard(
+                                category: category,
+                                isSelected: false,
+                                onTap: () {
+                                  final criteria = SearchCriteria(categoryId: category.id);
+                                  context.push(Uri(path: '/search-results', queryParameters: criteria.toQueryParameters()).toString());
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                        error: (error, stack) => const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: AppSpacing.marginMobile),
+                          child: Text('Failed to load categories'),
+                        ),
+                        loading: () => ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.marginMobile),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: 4,
+                          itemBuilder: (context, index) => const Padding(
+                            padding: EdgeInsets.only(right: 8.0),
+                            child: LoadingSkeleton(height: 40, width: 100),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -19,7 +19,7 @@ class VerifiedBadge extends StatelessWidget {
         vertical: 4,
       ),
       decoration: const BoxDecoration(
-        color: Color(0xFFDCFCE7), // Light green tint
+        color: AppColors.primaryContainer,
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
       ),
       child: Row(
@@ -35,7 +35,7 @@ class VerifiedBadge extends StatelessWidget {
             Text(
               'Verified',
               style: AppTypography.labelSm.copyWith(
-                color: Color(0xFF15803D), // Darker green text
+                color: AppColors.onPrimaryContainer,
                 fontWeight: FontWeight.bold,
               ),
             ),

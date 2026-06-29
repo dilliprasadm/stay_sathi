@@ -8,14 +8,17 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/facility_chip.dart';
-import '../../../../core/widgets/outlined_button.dart';
+import '../../../../core/widgets/secondary_button.dart';
 import '../../../../core/widgets/rating_widget.dart';
 import '../../../../core/widgets/review_card.dart';
 import '../../../../core/widgets/sticky_bottom_cta.dart';
 import '../../../../core/widgets/verified_badge.dart';
-import '../../../../data/repositories/accommodation_repository.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
+import '../../../saved/presentation/providers/saved_providers.dart';
 import '../providers/place_details_providers.dart';
 
+/// Screen showing detailed information for a single accommodation stay.
+/// Navigates strictly using the [id] parameter and fetches details reactively.
 class PlaceDetailsScreen extends ConsumerWidget {
   final String id;
 
@@ -39,7 +42,6 @@ class PlaceDetailsScreen extends ConsumerWidget {
     final placeAsync = ref.watch(placeDetailsProvider(id));
     final reviewsAsync = ref.watch(placeReviewsProvider(id));
     final isSavedAsync = ref.watch(isSavedProvider(id));
-    final repository = ref.watch(accommodationRepositoryProvider);
 
     return placeAsync.when(
       data: (place) {
@@ -51,46 +53,100 @@ class PlaceDetailsScreen extends ConsumerWidget {
         }
 
         return Scaffold(
+          backgroundColor: Colors.white,
           body: Column(
             children: [
-              // Scrollable Details
+              // Scrollable details body
               Expanded(
                 child: CustomScrollView(
                   slivers: [
-                    // Dynamic Sliver App Bar
+                    // Dynamic Sliver App Bar with Image & Top Actions
                     SliverAppBar(
                       expandedHeight: 280,
                       pinned: true,
-                      leading: CircleAvatar(
-                        backgroundColor: Colors.black.withValues(alpha: 0.4),
-                        child: IconButton(
-                          icon: const Icon(Icons.arrow_back, color: Colors.white),
-                          onPressed: () => context.pop(),
+                      backgroundColor: Colors.white,
+                      leading: Padding(
+                        padding: const EdgeInsets.only(left: 8.0),
+                        child: CircleAvatar(
+                          backgroundColor: Colors.black.withValues(alpha: 0.4),
+                          child: IconButton(
+                            icon: const Icon(Icons.arrow_back, color: Colors.white),
+                            onPressed: () => context.pop(),
+                          ),
                         ),
                       ),
+                      actions: [
+                        // Share Action Button
+                        CircleAvatar(
+                          backgroundColor: Colors.black.withValues(alpha: 0.4),
+                          child: IconButton(
+                            icon: const Icon(Icons.share, color: Colors.white, size: 20),
+                            onPressed: () => _showNotification(context, 'Listing details copied!'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Save/Favorite Action Button
+                        isSavedAsync.when(
+                          data: (isSaved) => CircleAvatar(
+                            backgroundColor: Colors.black.withValues(alpha: 0.4),
+                            child: IconButton(
+                              icon: Icon(
+                                isSaved ? Icons.bookmark : Icons.bookmark_border,
+                                color: isSaved ? AppColors.primaryContainer : Colors.white,
+                                size: 20,
+                              ),
+                              onPressed: () async {
+                                await ref.read(savedIdsProvider.notifier).toggleSave(place.id);
+                                if (context.mounted) {
+                                  _showNotification(
+                                    context,
+                                    isSaved ? 'Removed from saved stays' : 'Saved to favorites',
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                          error: (error, stack) => const SizedBox(),
+                          loading: () => CircleAvatar(
+                            backgroundColor: Colors.black.withValues(alpha: 0.4),
+                            child: const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation(Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.marginMobile),
+                      ],
                       flexibleSpace: FlexibleSpaceBar(
                         background: Stack(
                           fit: StackFit.expand,
                           children: [
-                            CachedNetworkImage(
-                              imageUrl: place.imageUrls.isNotEmpty
-                                  ? place.imageUrls[0]
-                                  : 'https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&q=80&w=600',
-                              fit: BoxFit.cover,
-                              errorWidget: (context, url, error) => const Icon(Icons.broken_image, size: 50),
-                            ),
-                            // Gradient overlay
+                             Hero(
+                               tag: 'accommodation_image_${place.id}',
+                               child: CachedNetworkImage(
+                                 imageUrl: place.images.isNotEmpty
+                                     ? place.images[0]
+                                     : 'https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&q=80&w=600',
+                                 fit: BoxFit.cover,
+                                 errorWidget: (context, url, error) => const Icon(Icons.broken_image, size: 50),
+                               ),
+                             ),
+                            // Vignette gradient overlay
                             Container(
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Colors.black.withValues(alpha: 0.5),
+                                    Colors.black.withValues(alpha: 0.4),
                                     Colors.transparent,
-                                    Colors.black.withValues(alpha: 0.7),
+                                    Colors.black.withValues(alpha: 0.6),
                                   ],
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
-                                  stops: const [0.0, 0.5, 1.0],
+                                  stops: const [0.0, 0.4, 1.0],
                                 ),
                               ),
                             ),
@@ -99,16 +155,17 @@ class PlaceDetailsScreen extends ConsumerWidget {
                       ),
                     ),
 
-                    // Title & Quick Info
+                    // Content Details
                     SliverPadding(
                       padding: const EdgeInsets.all(AppSpacing.marginMobile),
                       sliver: SliverToBoxAdapter(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            // 1. Verification & Price Badges
                             Row(
                               children: [
-                                if (place.isVerified) ...[
+                                if (place.verified) ...[
                                   const VerifiedBadge(),
                                   const SizedBox(width: 8),
                                 ],
@@ -129,58 +186,23 @@ class PlaceDetailsScreen extends ConsumerWidget {
                               ],
                             ),
                             const SizedBox(height: 12),
+
+                            // 2. Title & Address
                             Text(
-                              place.name,
+                              place.title,
                               style: AppTypography.headlineSm.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: AppColors.onSurface,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 6),
                             Text(
                               place.address,
                               style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
                             ),
-                            const SizedBox(height: 16),
-
-                            // Top Quick Actions
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                _buildQuickAction(
-                                  icon: Icons.phone_outlined,
-                                  label: 'Call',
-                                  onTap: () => _showNotification(context, 'Calling ${place.contactPhone}...'),
-                                ),
-                                _buildQuickAction(
-                                  icon: Icons.directions_outlined,
-                                  label: 'Directions',
-                                  onTap: () => _showNotification(context, 'Opening Maps to ${place.city}...'),
-                                ),
-                                isSavedAsync.when(
-                                  data: (isSaved) => _buildQuickAction(
-                                    icon: isSaved ? Icons.bookmark : Icons.bookmark_border,
-                                    label: 'Save',
-                                    iconColor: isSaved ? AppColors.primary : AppColors.onSurfaceVariant,
-                                    onTap: () async {
-                                      await repository.toggleSaveAccommodation(place.id);
-                                      ref.invalidate(isSavedProvider(place.id));
-                                      _showNotification(context, isSaved ? 'Removed from saved stays' : 'Saved to favorites');
-                                    },
-                                  ),
-                                  error: (e, s) => const SizedBox(),
-                                  loading: () => const SizedBox(width: 50, height: 50),
-                                ),
-                                _buildQuickAction(
-                                  icon: Icons.share_outlined,
-                                  label: 'Share',
-                                  onTap: () => _showNotification(context, 'Listing details link copied to clipboard!'),
-                                ),
-                              ],
-                            ),
                             const Divider(height: 32),
 
-                            // About Section
+                            // 3. About Section
                             _buildSectionHeader('About'),
                             Text(
                               place.description,
@@ -189,18 +211,18 @@ class PlaceDetailsScreen extends ConsumerWidget {
                                 height: 1.5,
                               ),
                             ),
-                            const SizedBox(height: AppSpacing.lg),
+                            const Divider(height: 32),
 
-                            // Facilities Section
+                            // 4. Facilities Section
                             _buildSectionHeader('Facilities'),
                             Wrap(
                               spacing: 8.0,
                               runSpacing: 8.0,
                               children: place.facilities.map((f) => FacilityChip(facility: f)).toList(),
                             ),
-                            const SizedBox(height: AppSpacing.lg),
+                            const Divider(height: 32),
 
-                            // Timings Section
+                            // 5. Timings & Rules Section
                             _buildSectionHeader('Timings & Rules'),
                             Row(
                               children: [
@@ -233,26 +255,33 @@ class PlaceDetailsScreen extends ConsumerWidget {
                                     ),
                                   )),
                             ],
-                            const SizedBox(height: AppSpacing.lg),
+                            const Divider(height: 32),
 
-                            // Contact Info Section
+                            // 6. Contact Information Section
                             _buildSectionHeader('Contact Info'),
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.phone, color: AppColors.secondary),
-                              title: Text(place.contactPhone, style: AppTypography.bodyLg),
-                              subtitle: const Text('Phone Number'),
-                            ),
-                            if (place.contactEmail != null)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const Icon(Icons.email, color: AppColors.secondary),
-                                title: Text(place.contactEmail!, style: AppTypography.bodyLg),
-                                subtitle: const Text('Email Address'),
+                            if (place.contactName != null) ...[
+                              Text(
+                                'Manager: ${place.contactName}',
+                                style: AppTypography.bodyLg.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.onSurface,
+                                ),
                               ),
-                            const SizedBox(height: AppSpacing.lg),
+                              const SizedBox(height: 4),
+                            ],
+                            Row(
+                              children: [
+                                const Icon(Icons.phone, color: AppColors.secondary, size: 20),
+                                const SizedBox(width: 8),
+                                Text(
+                                  place.contactPhone,
+                                  style: AppTypography.bodyLg.copyWith(color: AppColors.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 32),
 
-                            // Need Help Section
+                            // 7. Need Help Section (Report Button)
                             _buildSectionHeader('Need Help?'),
                             Text(
                               'Find any detail incorrect, outdated, or misleading? Please let us know so we can keep the community verified and correct.',
@@ -261,23 +290,23 @@ class PlaceDetailsScreen extends ConsumerWidget {
                             const SizedBox(height: 12),
                             SizedBox(
                               width: double.infinity,
-                              child: CustomOutlinedButton(
+                              child: SecondaryButton(
                                 text: 'Report Incorrect Information',
                                 onPressed: () => context.push('/place/${place.id}/report'),
                                 icon: Icons.report_problem_outlined,
                                 color: AppColors.error,
                               ),
                             ),
-                            const Divider(height: 48),
+                            const Divider(height: 32),
 
-                            // Reviews Section
+                            // 8. Reviews Preview Section
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 _buildSectionHeader('Reviews'),
                                 RatingWidget(
                                   rating: place.rating,
-                                  reviewsCount: place.reviewsCount,
+                                  reviewCount: place.reviewCount,
                                   iconSize: 20,
                                   textStyle: AppTypography.titleMd.copyWith(fontWeight: FontWeight.bold),
                                 ),
@@ -314,7 +343,7 @@ class PlaceDetailsScreen extends ConsumerWidget {
                                   ],
                                 );
                               },
-                              error: (e, s) => const Text('Failed to load reviews'),
+                              error: (e, s) => const Text('Failed to load reviews preview'),
                               loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
                             ),
                             const SizedBox(height: AppSpacing.xxl),
@@ -326,10 +355,10 @@ class PlaceDetailsScreen extends ConsumerWidget {
                 ),
               ),
 
-              // Sticky Bottom CTA Bar
+              // 9. Sticky Bottom Bar
               StickyBottomCta(
                 onCallPressed: () => _showNotification(context, 'Calling ${place.contactPhone}...'),
-                onDirectionsPressed: () => _showNotification(context, 'Redirecting to maps to ${place.name}...'),
+                onDirectionsPressed: () => _showNotification(context, 'Opening map directions for ${place.title}...'),
               ),
             ],
           ),
@@ -339,8 +368,40 @@ class PlaceDetailsScreen extends ConsumerWidget {
         appBar: AppBar(),
         body: const Center(child: Text('Failed to load place details')),
       ),
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      loading: () => Scaffold(
+        backgroundColor: Colors.white,
+        body: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const LoadingSkeleton(height: 280, width: double.infinity),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.marginMobile),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const LoadingSkeleton(height: 24, width: 120),
+                    const SizedBox(height: 12),
+                    const LoadingSkeleton(height: 32, width: 250),
+                    const SizedBox(height: 8),
+                    const LoadingSkeleton(height: 16, width: 180),
+                    const SizedBox(height: 32),
+                    const LoadingSkeleton(height: 20, width: 80),
+                    const SizedBox(height: 12),
+                    const LoadingSkeleton(height: 80, width: double.infinity),
+                    const SizedBox(height: 32),
+                    const LoadingSkeleton(height: 20, width: 100),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      children: List.generate(4, (_) => const LoadingSkeleton(height: 32, width: 80)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -353,34 +414,6 @@ class PlaceDetailsScreen extends ConsumerWidget {
         style: AppTypography.titleLg.copyWith(
           fontWeight: FontWeight.bold,
           color: AppColors.onSurface,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuickAction({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    Color iconColor = AppColors.onSurfaceVariant,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          children: [
-            Icon(icon, color: iconColor, size: 24),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              style: AppTypography.labelSm.copyWith(
-                color: AppColors.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
         ),
       ),
     );

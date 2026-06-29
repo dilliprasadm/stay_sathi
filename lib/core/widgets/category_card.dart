@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_radius.dart';
+import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../../app/theme/app_dimensions.dart';
 import '../../models/category.dart';
 
 class CategoryCard extends StatelessWidget {
@@ -41,22 +43,29 @@ class CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.ms),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.surfaceContainerLowest,
+          gradient: isSelected
+              ? const LinearGradient(
+                  colors: AppColors.primaryGradient,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : null,
+          color: isSelected ? null : Colors.white.withValues(alpha: 0.65),
           borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
           border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.surfaceContainer,
-            width: 1,
+            color: isSelected ? AppColors.primary : Colors.white.withValues(alpha: 0.5),
+            width: 1.5,
           ),
           boxShadow: [
-            if (!isSelected)
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isSelected ? 0.08 : 0.03),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
           ],
         ),
         child: Row(
@@ -65,9 +74,9 @@ class CategoryCard extends StatelessWidget {
             Icon(
               _getIconData(category.id),
               color: isSelected ? Colors.white : AppColors.primary,
-              size: 20,
+              size: AppDimensions.iconSm + 4,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             Text(
               category.title,
               style: AppTypography.labelLg.copyWith(

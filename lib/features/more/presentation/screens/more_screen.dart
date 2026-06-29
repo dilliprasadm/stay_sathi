@@ -1,18 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/services/app_info/app_info_service.dart';
+import '../../../../core/services/external_actions/external_actions_service.dart';
+import '../../../../models/user.dart';
 
-class MoreScreen extends StatelessWidget {
+/// More Options navigation hub screen.
+/// Displays guest profile, legal documents, FAQs, sharing, rating, and app versions.
+class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
+
+  // Default guest placeholder model (can be replaced with logged-in user in future versions)
+  static final User guestUser = User(
+    id: 'guest_user',
+    name: 'Guest Explorer',
+    email: 'guest@staysathi.in',
+    profileImageUrl: '',
+    isAdmin: false,
+    createdAt: DateTime.now(),
+  );
 
   void _showMockDialog(BuildContext context, String title, String content) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg))),
         title: Text(title, style: AppTypography.titleLg.copyWith(fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(
@@ -39,8 +56,12 @@ class MoreScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appInfoAsync = ref.watch(appInfoServiceProvider);
+    final externalActions = ref.watch(externalActionsServiceProvider);
+
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(
           'More Options',
@@ -55,47 +76,14 @@ class MoreScreen extends StatelessWidget {
           left: AppSpacing.marginMobile,
           right: AppSpacing.marginMobile,
           top: AppSpacing.sm,
-          bottom: 110.0,
+          bottom: 110.0, // navigation clearance
         ),
         children: [
-          // Profile Card
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLowest,
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.xl)),
-              border: Border.all(color: AppColors.surfaceContainer),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: AppColors.primaryContainer,
-                  child: const Icon(Icons.person, color: AppColors.primary, size: 32),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Pilgrim Visitor',
-                        style: AppTypography.titleLg.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'visitor@staysathi.in',
-                        style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // 1. Profile Card (Guest Mode)
+          _buildProfileCard(guestUser),
           const SizedBox(height: AppSpacing.lg),
 
-          // Quick admin access card
+          // 2. Admin Dashboard Shortcut (MVP convenience)
           ListTile(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(AppRadius.md))),
             tileColor: AppColors.secondary.withValues(alpha: 0.08),
@@ -113,7 +101,7 @@ class MoreScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.md),
 
-          // Menu Items
+          // 3. General Menu Section
           _buildMenuSection('General', [
             _buildMenuItem(
               icon: Icons.info_outline,
@@ -127,17 +115,17 @@ class MoreScreen extends StatelessWidget {
             _buildMenuItem(
               icon: Icons.support_agent,
               title: 'Contact Support',
-              onTap: () => _showNotification(context, 'Support email copied: support@staysathi.in'),
-            ),
-            _buildMenuItem(
-              icon: Icons.language,
-              title: 'App Language',
-              subtitle: 'English',
-              onTap: () => _showNotification(context, 'Only English is supported in Version 1.0.0'),
+              onTap: () async {
+                final launched = await externalActions.contactSupport();
+                if (!launched && context.mounted) {
+                  _showNotification(context, 'Mail client unavailable. Support email copied to clipboard.');
+                }
+              },
             ),
           ]),
 
-          _buildMenuSection('Legal & Privacy', [
+          // 4. Legal & Info Section
+          _buildMenuSection('Legal & Info', [
             _buildMenuItem(
               icon: Icons.help_outline,
               title: 'FAQs',
@@ -167,37 +155,109 @@ class MoreScreen extends StatelessWidget {
             ),
           ]),
 
+          // 5. Feedback Section
           _buildMenuSection('Feedback', [
             _buildMenuItem(
               icon: Icons.star_outline,
               title: 'Rate App',
-              onTap: () => _showNotification(context, 'Opening Play Store / App Store mock page...'),
+              onTap: () async {
+                final launched = await externalActions.rateApp();
+                if (!launched && context.mounted) {
+                  _showNotification(context, 'Unable to launch App Store details page.');
+                }
+              },
             ),
             _buildMenuItem(
               icon: Icons.share_outlined,
               title: 'Share App',
-              onTap: () => _showNotification(context, 'App share link copied!'),
+              onTap: () async {
+                await externalActions.shareApp();
+              },
             ),
           ]),
 
-          // Version label
+          // 6. Dynamic Version Label Section
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+            child: appInfoAsync.when(
+              data: (info) => Column(
+                children: [
+                  Text(
+                    info.appName,
+                    style: AppTypography.bodySm.copyWith(
+                      color: AppColors.onSurfaceVariant.withValues(alpha: 0.5),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Version ${info.version} (Build ${info.buildNumber})',
+                    style: AppTypography.bodySm.copyWith(
+                      color: AppColors.onSurfaceVariant.withValues(alpha: 0.4),
+                    ),
+                  ),
+                ],
+              ),
+              error: (error, stack) => Column(
+                children: [
+                  Text(
+                    'StaySathi',
+                    style: AppTypography.bodySm.copyWith(
+                      color: AppColors.onSurfaceVariant.withValues(alpha: 0.5),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text('Version 1.0.0'),
+                ],
+              ),
+              loading: () => const Center(
+                child: SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileCard(User user) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.xl)),
+        border: Border.all(color: AppColors.surfaceContainer),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: AppColors.primaryContainer,
+            backgroundImage: (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty)
+                ? NetworkImage(user.profileImageUrl!)
+                : null,
+            child: (user.profileImageUrl == null || user.profileImageUrl!.isEmpty)
+                ? const Icon(Icons.person, color: AppColors.primary, size: 32)
+                : null,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'StaySathi Mobile',
-                  style: AppTypography.bodySm.copyWith(
-                    color: AppColors.onSurfaceVariant.withValues(alpha: 0.5),
-                    fontWeight: FontWeight.bold,
-                  ),
+                  user.name,
+                  style: AppTypography.titleLg.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Version 1.0.0 (MVP)',
-                  style: AppTypography.bodySm.copyWith(
-                    color: AppColors.onSurfaceVariant.withValues(alpha: 0.4),
-                  ),
+                  user.email,
+                  style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
                 ),
               ],
             ),

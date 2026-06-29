@@ -3,6 +3,8 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_radius.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../../app/theme/app_dimensions.dart';
+import 'glass_container.dart';
 
 class StatisticCard extends StatelessWidget {
   final String title;
@@ -17,25 +19,16 @@ class StatisticCard extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.iconColor,
-    this.backgroundColor = AppColors.surfaceContainerLowest,
+    this.backgroundColor = Colors.white,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
-        border: Border.all(color: AppColors.surfaceContainer, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.01),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
+    return GlassContainer(
+      borderRadius: AppRadius.lg,
+      color: backgroundColor,
+      blur: 15,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.ms, vertical: AppSpacing.sm),
       child: Row(
         children: [
           Container(
@@ -47,7 +40,7 @@ class StatisticCard extends StatelessWidget {
             child: Icon(
               icon,
               color: iconColor,
-              size: 24,
+              size: AppDimensions.iconMd,
             ),
           ),
           const SizedBox(width: AppSpacing.md),

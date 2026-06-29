@@ -39,7 +39,7 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
 
   String _selectedCategory = 'dharamshalas';
   bool _isFree = true;
-  bool _isVerified = false;
+  bool _verified = false;
 
   final List<Facility> _standardFacilities = const [
     Facility(id: 'wifi', name: 'Free Wi-Fi', iconName: 'wifi'),
@@ -53,7 +53,7 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
   final Set<String> _selectedFacilities = {};
 
   // Images list
-  final List<String> _imageUrls = [];
+  final List<String> _images = [];
 
   final List<String> _mockPoolUrls = [
     'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=300',
@@ -72,7 +72,7 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
       _loadDetails();
     } else {
       // Start with an empty gallery for a new stay
-      _imageUrls.clear();
+      _images.clear();
     }
   }
 
@@ -81,20 +81,20 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
     final item = await repo.getAccommodationById(widget.id!);
     if (item != null && mounted) {
       setState(() {
-        _nameController.text = item.name;
+        _nameController.text = item.title;
         _descController.text = item.description;
         _addressController.text = item.address;
         _cityController.text = item.city;
         _stateController.text = item.state;
         _phoneController.text = item.contactPhone;
-        _emailController.text = item.contactEmail ?? '';
+        _emailController.text = '';
         _priceController.text = item.price.toStringAsFixed(0);
         _timingsController.text = item.timings;
         _selectedCategory = item.categoryId;
         _isFree = item.isFree;
-        _isVerified = item.isVerified;
-        _imageUrls.clear();
-        _imageUrls.addAll(item.imageUrls);
+        _verified = item.verified;
+        _images.clear();
+        _images.addAll(item.images);
         _selectedFacilities.clear();
         _selectedFacilities.addAll(item.facilities.map((f) => f.id));
       });
@@ -118,25 +118,25 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
   // Image actions
   void _addMockImage() {
     setState(() {
-      final newUrl = _mockPoolUrls[_imageUrls.length % _mockPoolUrls.length];
-      _imageUrls.add(newUrl);
+      final newUrl = _mockPoolUrls[_images.length % _mockPoolUrls.length];
+      _images.add(newUrl);
     });
   }
 
   void _removeImage(int index) {
     setState(() {
-      _imageUrls.removeAt(index);
+      _images.removeAt(index);
     });
   }
 
   void _moveImage(int index, int direction) {
     // direction: -1 (left), 1 (right)
     final target = index + direction;
-    if (target < 0 || target >= _imageUrls.length) return;
+    if (target < 0 || target >= _images.length) return;
     setState(() {
-      final temp = _imageUrls[index];
-      _imageUrls[index] = _imageUrls[target];
-      _imageUrls[target] = temp;
+      final temp = _images[index];
+      _images[index] = _images[target];
+      _images[target] = temp;
     });
   }
 
@@ -150,24 +150,29 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
       final selectedFacilitiesList =
           _standardFacilities.where((f) => _selectedFacilities.contains(f.id)).toList();
 
+      // Parse timings string "HH:MM AM - HH:MM PM" into opening/closing
+      final timingsParts = _timingsController.text.trim().split(' - ');
+      final openingTime = timingsParts.isNotEmpty ? timingsParts[0].trim() : '6:00 AM';
+      final closingTime = timingsParts.length > 1 ? timingsParts[1].trim() : '10:00 PM';
+
       final item = Accommodation(
         id: widget.id ?? '',
-        name: _nameController.text.trim(),
+        title: _nameController.text.trim(),
         categoryId: _selectedCategory,
         description: _descController.text.trim(),
-        imageUrls: _imageUrls,
+        images: _images,
         address: _addressController.text.trim(),
         city: _cityController.text.trim(),
         state: _stateController.text.trim(),
         contactPhone: _phoneController.text.trim(),
-        contactEmail: _emailController.text.trim().isNotEmpty ? _emailController.text.trim() : null,
         price: _isFree ? 0.0 : priceAmount,
         isFree: _isFree,
-        timings: _timingsController.text.trim(),
+        openingTime: openingTime,
+        closingTime: closingTime,
         facilities: selectedFacilitiesList,
-        isVerified: _isVerified,
+        verified: _verified,
         rating: widget.id != null ? 4.5 : 0.0, // preserve rating if editing
-        reviewsCount: widget.id != null ? 10 : 0,
+        reviewCount: widget.id != null ? 10 : 0,
         rules: const [
           'Alcohol and non-vegetarian food are strictly prohibited.',
           'Please present a government-issued ID card.',
@@ -180,11 +185,11 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
         if (widget.id != null) {
           await repo.updateAccommodation(item);
           ref.read(adminRecentActivityProvider.notifier)
-              .addActivity('Accommodation updated', 'Details for "${item.name}" were updated.');
+              .addActivity('Accommodation updated', 'Details for "${item.title}" were updated.');
         } else {
           await repo.addAccommodation(item);
           ref.read(adminRecentActivityProvider.notifier)
-              .addActivity('New accommodation added', '"${item.name}" was added to ${item.city}.');
+              .addActivity('New accommodation added', '"${item.title}" was added to ${item.city}.');
         }
 
         ref.invalidate(adminAccommodationsProvider);
@@ -246,9 +251,9 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
                   height: 110,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
-                    itemCount: _imageUrls.length + 1,
+                    itemCount: _images.length + 1,
                     itemBuilder: (context, index) {
-                      if (index == _imageUrls.length) {
+                      if (index == _images.length) {
                         return Padding(
                           padding: const EdgeInsets.only(right: 8.0),
                           child: InkWell(
@@ -277,7 +282,7 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
                               color: AppColors.surfaceContainerLow,
                               borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
                               image: DecorationImage(
-                                image: NetworkImage(_imageUrls[index]),
+                                image: NetworkImage(_images[index]),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -318,7 +323,7 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
                                   )
                                 else
                                   const SizedBox(width: 20),
-                                if (index < _imageUrls.length - 1)
+                                if (index < _images.length - 1)
                                   CircleAvatar(
                                     radius: 10,
                                     backgroundColor: Colors.black.withValues(alpha: 0.6),
@@ -525,11 +530,11 @@ class _AdminAddEditAccommodationScreenState extends ConsumerState<AdminAddEditAc
                       'Mark this listing as verified by admin',
                       style: AppTypography.bodySm.copyWith(color: AppColors.onSurfaceVariant),
                     ),
-                    value: _isVerified,
+                    value: _verified,
                     activeThumbColor: AppColors.primary,
                     onChanged: (val) {
                       setState(() {
-                        _isVerified = val;
+                        _verified = val;
                       });
                     },
                   ),

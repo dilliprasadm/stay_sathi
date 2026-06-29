@@ -17,7 +17,7 @@ class ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Format date simple
-    final dateStr = '${review.date.day}/${review.date.month}/${review.date.year}';
+    final dateStr = '${review.createdAt.day}/${review.createdAt.month}/${review.createdAt.year}';
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),

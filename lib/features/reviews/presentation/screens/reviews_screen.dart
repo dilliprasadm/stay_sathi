@@ -6,11 +6,16 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/widgets/empty_state.dart';
+import '../../../../core/widgets/loading_skeleton.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../core/widgets/review_card.dart';
 import '../../../../data/repositories/review_repository.dart';
 import '../../../place_details/presentation/providers/place_details_providers.dart';
+import '../providers/reviews_providers.dart';
 
+/// Screen listing all guest reviews for a specific accommodation stay,
+/// including a rating distribution breakdown and an "Add Review" form flow.
 class ReviewsScreen extends ConsumerStatefulWidget {
   final String id;
 
@@ -99,6 +104,8 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                         if (_commentController.text.trim().isEmpty) return;
 
                         final repository = ref.read(reviewRepositoryProvider);
+                        final modalContext = context;
+
                         await repository.addReview(
                           accommodationId: widget.id,
                           username: 'Visitor (You)',
@@ -106,14 +113,18 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
                           comment: _commentController.text.trim(),
                         );
 
-                        // Clear and close
+                        // Clear inputs
                         _commentController.clear();
                         _userRating = 5.0;
-                        
-                        if (mounted) {
+
+                        if (modalContext.mounted) {
+                          // Invalidate both place details reviews and full screen reviews list
+                          ref.invalidate(reviewsProvider(widget.id));
                           ref.invalidate(placeReviewsProvider(widget.id));
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          ref.invalidate(placeDetailsProvider(widget.id)); // invalidate score
+                          
+                          Navigator.pop(modalContext);
+                          ScaffoldMessenger.of(modalContext).showSnackBar(
                             const SnackBar(
                               content: Text('Review submitted successfully!'),
                               behavior: SnackBarBehavior.floating,
@@ -134,9 +145,10 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final reviewsAsync = ref.watch(placeReviewsProvider(widget.id));
+    final reviewsAsync = ref.watch(reviewsProvider(widget.id));
 
     return Scaffold(
+      backgroundColor: Colors.white,
       appBar: AppBar(
         title: Text(
           'Guest Reviews',
@@ -153,6 +165,16 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
           final averageRating = totalReviews > 0
               ? reviews.map((r) => r.rating).reduce((a, b) => a + b) / totalReviews
               : 0.0;
+
+          if (reviews.isEmpty) {
+            return EmptyState(
+              icon: Icons.rate_review_outlined,
+              title: 'No Reviews Yet',
+              description: 'Be the first to share your experience with other pilgrims!',
+              actionText: 'Write a Review',
+              onActionPressed: _openAddReviewDialog,
+            );
+          }
 
           return Column(
             children: [
@@ -235,30 +257,30 @@ class _ReviewsScreenState extends ConsumerState<ReviewsScreen> {
 
               // Reviews list
               Expanded(
-                child: reviews.isEmpty
-                    ? Center(
-                        child: Text(
-                          'No reviews yet. Be the first to share!',
-                          style: AppTypography.bodyLg.copyWith(color: AppColors.onSurfaceVariant),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(AppSpacing.marginMobile),
-                        itemCount: reviews.length,
-                        itemBuilder: (context, index) {
-                          final item = reviews[index];
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                            child: ReviewCard(review: item),
-                          );
-                        },
-                      ),
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(AppSpacing.marginMobile),
+                  itemCount: reviews.length,
+                  itemBuilder: (context, index) {
+                    final item = reviews[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: ReviewCard(review: item),
+                    );
+                  },
+                ),
               ),
             ],
           );
         },
         error: (e, s) => const Center(child: Text('Failed to load reviews')),
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => ListView.builder(
+          padding: const EdgeInsets.all(AppSpacing.marginMobile),
+          itemCount: 4,
+          itemBuilder: (context, index) => const Padding(
+            padding: EdgeInsets.only(bottom: AppSpacing.md),
+            child: LoadingSkeleton(height: 100, width: double.infinity),
+          ),
+        ),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,

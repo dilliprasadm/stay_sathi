@@ -5,12 +5,20 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/primary_button.dart';
 
+/// Screen displayed after a successful report submission.
+/// Directs the user back to the originating accommodation details page.
 class ReportSuccessScreen extends StatelessWidget {
-  const ReportSuccessScreen({super.key});
+  final String accommodationId;
+
+  const ReportSuccessScreen({
+    super.key,
+    required this.accommodationId,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
@@ -18,10 +26,11 @@ class ReportSuccessScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              // Success checkmark animation container
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFDCFCE7), // Light green tint
+                  color: Color(0xFFDCFCE7), // Light green M3 success tint
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -40,7 +49,7 @@ class ReportSuccessScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Your report has been successfully submitted. Our team will review the information and update the stay details shortly to help keep the community verified and correct.',
+                'Your report has been successfully submitted. Our admin team will review this information and update the stay details shortly.',
                 style: AppTypography.bodyLg.copyWith(
                   color: AppColors.onSurfaceVariant,
                   height: 1.5,
@@ -51,9 +60,15 @@ class ReportSuccessScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: PrimaryButton(
-                  text: 'Back to Home',
-                  onPressed: () => context.go('/home'),
-                  icon: Icons.home,
+                  text: 'Back to Stay Details',
+                  onPressed: () {
+                    if (accommodationId.isNotEmpty) {
+                      context.go('/place/$accommodationId');
+                    } else {
+                      context.go('/home');
+                    }
+                  },
+                  icon: Icons.arrow_back,
                 ),
               ),
             ],

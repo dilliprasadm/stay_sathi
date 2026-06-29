@@ -54,7 +54,7 @@ class AdminAccommodationsScreen extends ConsumerWidget {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   title: Text(
-                    item.name,
+                    item.title,
                     style: AppTypography.titleSm.copyWith(fontWeight: FontWeight.bold),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -82,7 +82,7 @@ class AdminAccommodationsScreen extends ConsumerWidget {
                             context: context,
                             builder: (context) => AlertDialog(
                               title: const Text('Delete Listing?'),
-                              content: Text('Are you sure you want to delete "${item.name}"? This action cannot be undone.'),
+                              content: Text('Are you sure you want to delete "${item.title}"? This action cannot be undone.'),
                               actions: [
                                 TextButton(
                                   child: const Text('Cancel'),
@@ -97,7 +97,7 @@ class AdminAccommodationsScreen extends ConsumerWidget {
                                     
                                     // Add log activity
                                     ref.read(adminRecentActivityProvider.notifier)
-                                        .addActivity('Accommodation deleted', '"${item.name}" has been removed.');
+                                        .addActivity('Accommodation deleted', '"${item.title}" has been removed.');
                                     
                                     if (context.mounted) {
                                       Navigator.pop(context);

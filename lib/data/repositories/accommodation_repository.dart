@@ -36,10 +36,10 @@ class MockAccommodationRepository implements AccommodationRepository {
     _accommodations = [
       Accommodation(
         id: '1',
-        name: 'Sri Venkateswara Dharamshala',
+        title: 'Sri Venkateswara Dharamshala',
         categoryId: 'dharamshalas',
         description: 'A spacious and highly popular pilgrim shelter located just a 5-minute walk from the main temple complex. It offers basic, clean rooms with single/double bed configurations, round-the-clock water supply, and common locker spaces for security.',
-        imageUrls: [
+        images: [
           'https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&q=80&w=600',
           'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=600',
         ],
@@ -49,18 +49,21 @@ class MockAccommodationRepository implements AccommodationRepository {
         latitude: 13.6288,
         longitude: 79.4192,
         contactPhone: '+91 98765 43210',
-        contactEmail: 'contact@svdharamshala.org',
+        contactName: 'Sri Venkateswara Trust',
         price: 150.0,
         isFree: false,
-        timings: '6:00 AM - 11:00 PM',
+        openingTime: '6:00 AM',
+        closingTime: '11:00 PM',
         facilities: [
           _standardFacilities[1], // parking
           _standardFacilities[3], // hot water
           _standardFacilities[5], // power
         ],
-        isVerified: true,
+        verified: true,
         rating: 4.6,
-        reviewsCount: 142,
+        reviewCount: 142,
+        featured: true,
+        lastUpdated: DateTime.now(),
         rules: [
           'Alcohol, smoking, and non-vegetarian food are strictly prohibited.',
           'Please carry official government ID cards (Aadhaar/Voter ID) for check-in.',
@@ -69,10 +72,10 @@ class MockAccommodationRepository implements AccommodationRepository {
       ),
       Accommodation(
         id: '2',
-        name: 'Parmarth Niketan Ashram',
+        title: 'Parmarth Niketan Ashram',
         categoryId: 'ashrams',
         description: 'Nestled on the holy banks of the River Ganges, Parmarth Niketan is the largest ashram in Rishikesh. Providing a clean, pure, and sacred atmosphere, it has over 1,000 rooms. Daily activities include morning prayers, yoga, meditation, and the world-famous Ganga Aarti.',
-        imageUrls: [
+        images: [
           'https://images.unsplash.com/photo-1545205597-3d9d02c29597?auto=format&fit=crop&q=80&w=600',
           'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=600',
         ],
@@ -82,18 +85,21 @@ class MockAccommodationRepository implements AccommodationRepository {
         latitude: 30.1182,
         longitude: 78.3142,
         contactPhone: '+91 135 244 0077',
-        contactEmail: 'parmarth@parmarth.org',
+        contactName: 'Parmarth Niketan Office',
         price: 0.0,
         isFree: true,
-        timings: '4:00 AM - 9:30 PM',
+        openingTime: '4:00 AM',
+        closingTime: '9:30 PM',
         facilities: [
           _standardFacilities[0], // wifi
           _standardFacilities[2], // meals
           _standardFacilities[3], // hot water
         ],
-        isVerified: true,
+        verified: true,
         rating: 4.8,
-        reviewsCount: 389,
+        reviewCount: 389,
+        featured: true,
+        lastUpdated: DateTime.now(),
         rules: [
           'Participation in morning yoga and evening prayers is encouraged.',
           'Modest dress code required at all times.',
@@ -102,10 +108,10 @@ class MockAccommodationRepository implements AccommodationRepository {
       ),
       Accommodation(
         id: '3',
-        name: 'Sri Guru Ram Das Niwas',
+        title: 'Sri Guru Ram Das Niwas',
         categoryId: 'dormitories',
         description: 'Managed directly by the SGPC, this massive hostel building offers free accommodation for pilgrims visiting the Golden Temple. It features clean dormitory halls with locker services, shared bathrooms, and access to the round-the-clock Langar (Free Community Kitchen).',
-        imageUrls: [
+        images: [
           'https://images.unsplash.com/photo-1584132967334-10e028bd69f7?auto=format&fit=crop&q=80&w=600',
         ],
         address: 'Golden Temple Complex, near Saragarhi Niwas',
@@ -114,16 +120,20 @@ class MockAccommodationRepository implements AccommodationRepository {
         latitude: 31.6200,
         longitude: 74.8765,
         contactPhone: '+91 183 255 3957',
+        contactName: 'SGPC Office',
         price: 0.0,
         isFree: true,
-        timings: '24 Hours Open',
+        openingTime: '12:00 AM',
+        closingTime: '11:59 PM',
         facilities: [
           _standardFacilities[2], // meals
           _standardFacilities[5], // power
         ],
-        isVerified: true,
+        verified: true,
         rating: 4.7,
-        reviewsCount: 512,
+        reviewCount: 512,
+        featured: true,
+        lastUpdated: DateTime.now(),
         rules: [
           'Head covering is mandatory inside the complex.',
           'Tobacco, alcohol, and drug usage are strictly forbidden.',
@@ -132,10 +142,10 @@ class MockAccommodationRepository implements AccommodationRepository {
       ),
       Accommodation(
         id: '4',
-        name: 'Ganga Kripa Pilgrim Guest House',
+        title: 'Ganga Kripa Pilgrim Guest House',
         categoryId: 'guest_houses',
         description: 'A cozy, family-run guest house situated in the heart of ancient Varanasi, close to Dashashwamedh Ghat. Offers private double rooms with air conditioning, attached bathrooms, and a rooftop terrace overlooking the Ganges.',
-        imageUrls: [
+        images: [
           'https://images.unsplash.com/photo-1605538032432-a9f0c8d9baac?auto=format&fit=crop&q=80&w=600',
         ],
         address: 'D-20/15, Dashashwamedh Road',
@@ -144,18 +154,22 @@ class MockAccommodationRepository implements AccommodationRepository {
         latitude: 25.3075,
         longitude: 83.0102,
         contactPhone: '+91 94152 73921',
+        contactName: null,
         price: 450.0,
         isFree: false,
-        timings: '5:00 AM - 11:30 PM',
+        openingTime: '5:00 AM',
+        closingTime: '11:30 PM',
         facilities: [
           _standardFacilities[0], // wifi
           _standardFacilities[3], // hot water
           _standardFacilities[4], // ac
           _standardFacilities[5], // power
         ],
-        isVerified: false,
+        verified: false,
         rating: 4.1,
-        reviewsCount: 38,
+        reviewCount: 38,
+        featured: false,
+        lastUpdated: DateTime.now(),
         rules: [
           'Please maintain silence after 10:00 PM.',
           'Outside visitors are not permitted in guest rooms.',
@@ -163,10 +177,10 @@ class MockAccommodationRepository implements AccommodationRepository {
       ),
       Accommodation(
         id: '5',
-        name: 'Sadhana Ashram Retreat',
+        title: 'Sadhana Ashram Retreat',
         categoryId: 'ashrams',
         description: 'A quiet, minimalistic ashram focused on intensive spiritual practice and self-discipline. Simple single rooms are provided with basic bedding. Meditation halls and library facilities are open to all resident seekers.',
-        imageUrls: [
+        images: [
           'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&q=80&w=600',
         ],
         address: 'Tapovan, Badrinath Road',
@@ -175,18 +189,55 @@ class MockAccommodationRepository implements AccommodationRepository {
         latitude: 30.1250,
         longitude: 78.3210,
         contactPhone: '+91 99971 88822',
+        contactName: null,
         price: 200.0,
         isFree: false,
-        timings: '5:00 AM - 9:00 PM',
+        openingTime: '5:00 AM',
+        closingTime: '9:00 PM',
         facilities: [
           _standardFacilities[3], // hot water
         ],
-        isVerified: false,
+        verified: false,
         rating: 4.3,
-        reviewsCount: 19,
+        reviewCount: 19,
+        featured: false,
+        lastUpdated: DateTime.now(),
         rules: [
           'Silence must be observed during meditation hours.',
           'Mobile phone usage is restricted in public areas.',
+        ],
+      ),
+      Accommodation(
+        id: '6',
+        title: 'Hari Ki Pauri Dharamshala',
+        categoryId: 'dharamshalas',
+        description: 'A traditional and clean pilgrim dharamshala situated steps away from the sacred Hari Ki Pauri Ghat. Built to facilitate spiritual travelers, it offers basic, airy rooms, clean drinking water, and common dining spaces providing pure vegetarian meals.',
+        images: [
+          'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=600',
+        ],
+        address: 'Bhimoda Kund Road, near Haridwar Railway Station',
+        city: 'Haridwar',
+        state: 'Uttarakhand',
+        latitude: 29.9560,
+        longitude: 78.1700,
+        contactPhone: '+91 1334 222 111',
+        contactName: 'Haridwar Dharamshala Trust',
+        price: 250.0,
+        isFree: false,
+        openingTime: '5:00 AM',
+        closingTime: '10:00 PM',
+        facilities: [
+          _standardFacilities[1], // parking
+          _standardFacilities[3], // hot water
+        ],
+        verified: true,
+        rating: 4.5,
+        reviewCount: 92,
+        featured: false,
+        lastUpdated: DateTime.now(),
+        rules: [
+          'Alcohol, smoking, and non-vegetarian food are strictly prohibited.',
+          'Please register at the reception before 10:00 PM.',
         ],
       ),
     ];
@@ -209,7 +260,7 @@ class MockAccommodationRepository implements AccommodationRepository {
     return _accommodations.where((item) {
       if (query != null && query.isNotEmpty) {
         final q = query.toLowerCase();
-        final matchName = item.name.toLowerCase().contains(q);
+        final matchName = item.title.toLowerCase().contains(q);
         final matchCity = item.city.toLowerCase().contains(q);
         final matchAddress = item.address.toLowerCase().contains(q);
         if (!matchName && !matchCity && !matchAddress) return false;
@@ -221,7 +272,7 @@ class MockAccommodationRepository implements AccommodationRepository {
         if (item.price > maxPrice) return false;
       }
       if (onlyVerified != null && onlyVerified) {
-        if (!item.isVerified) return false;
+        if (!item.verified) return false;
       }
       return true;
     }).toList();
@@ -241,7 +292,7 @@ class MockAccommodationRepository implements AccommodationRepository {
     final item = accommodation.copyWith(
       id: newId,
       rating: 0.0,
-      reviewsCount: 0,
+      reviewCount: 0,
     );
     _accommodations.insert(0, item);
     return item;

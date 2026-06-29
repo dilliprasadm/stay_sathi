@@ -1,29 +1,22 @@
 import 'package:geocoding/geocoding.dart';
-import 'package:geolocator/geolocator.dart';
+import 'package:geolocator/geolocator.dart' hide LocationServiceDisabledException;
 
-class UserLocation {
-  final double latitude;
-  final double longitude;
-  final String city;
-  final String state;
-  final String country;
+import 'package:stay_sathi/models/user_location.dart';
+import 'location_exceptions.dart';
 
-  const UserLocation({
-    required this.latitude,
-    required this.longitude,
-    required this.city,
-    required this.state,
-    required this.country,
-  });
-
-  @override
-  String toString() => '$city, $state, $country ($latitude, $longitude)';
-}
-
+/// Service wrapper around Geolocator and Geocoding APIs.
+/// Provides native location permissions checks, coordinate fetching,
+/// and reverse geocoding to retrieve user address details.
 class LocationService {
   const LocationService();
 
-  /// Checks settings, requests permission, retrieves coordinates, and reverse-geocodes to an address.
+  /// Checks if location services are enabled on the device, requests permissions if needed,
+  /// retrieves the current GPS coordinates, and reverse-geocodes them to a [UserLocation].
+  ///
+  /// Throws [LocationServiceDisabledException] if GPS is disabled.
+  /// Throws [LocationPermissionDeniedException] if user denies permissions.
+  /// Throws [LocationPermissionPermanentlyDeniedException] if permissions are permanently denied.
+  /// Throws [LocationGeocodingException] if reverse geocoding fails.
   Future<UserLocation> getCurrentLocation() async {
     // 1. Check if location services are enabled
     final isServiceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -31,7 +24,7 @@ class LocationService {
       throw const LocationServiceDisabledException();
     }
 
-    // 2. Check and request permission
+    // 2. Check and request permissions
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
@@ -44,7 +37,7 @@ class LocationService {
       throw const LocationPermissionPermanentlyDeniedException();
     }
 
-    // 3. Retrieve current coordinates
+    // 3. Fetch GPS position coordinates
     final Position position = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
@@ -52,7 +45,7 @@ class LocationService {
       ),
     );
 
-    // 4. Reverse geocode the coordinates
+    // 4. Reverse geocode the coordinates to locality and state
     try {
       final List<Placemark> placemarks = await placemarkFromCoordinates(
         position.latitude,
@@ -62,7 +55,6 @@ class LocationService {
       if (placemarks.isNotEmpty) {
         final Placemark place = placemarks.first;
         
-        // Locality is typically the city (e.g. "Rishikesh"). Fallback to subLocality or administrativeArea if empty.
         final city = place.locality?.isNotEmpty == true 
             ? place.locality! 
             : (place.subLocality?.isNotEmpty == true ? place.subLocality! : 'Unknown City');
@@ -81,10 +73,11 @@ class LocationService {
           city: city,
           state: state,
           country: country,
+          postalCode: place.postalCode,
         );
       }
     } catch (_) {
-      // If reverse geocoding fails, return location with default names
+      // Return coordinates with basic labels if geocoding fails
       return UserLocation(
         latitude: position.latitude,
         longitude: position.longitude,
@@ -96,29 +89,17 @@ class LocationService {
 
     throw const LocationGeocodingException();
   }
-}
 
-// Custom Exceptions
-class LocationServiceDisabledException implements Exception {
-  const LocationServiceDisabledException();
-  @override
-  String toString() => 'Location services are disabled in system settings.';
-}
+  /// Hook for future caching integration (e.g. using SharedPreferences).
+  ///
+  /// Currently returns null, but UI and providers will call it to attempt immediate restore.
+  Future<UserLocation?> getCachedLocation() async {
+    // TODO: Integrate SharedPreferences caching here in V2
+    return null;
+  }
 
-class LocationPermissionDeniedException implements Exception {
-  const LocationPermissionDeniedException();
-  @override
-  String toString() => 'Location permission was denied by the user.';
-}
-
-class LocationPermissionPermanentlyDeniedException implements Exception {
-  const LocationPermissionPermanentlyDeniedException();
-  @override
-  String toString() => 'Location permissions are permanently denied. Please enable them in settings.';
-}
-
-class LocationGeocodingException implements Exception {
-  const LocationGeocodingException();
-  @override
-  String toString() => 'Failed to resolve coordinates to a physical address.';
+  /// Hook for saving successful locations to cache in the future.
+  Future<void> cacheLocation(UserLocation location) async {
+    // TODO: Write to SharedPreferences caching here in V2
+  }
 }

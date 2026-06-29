@@ -30,8 +30,8 @@ final adminStatsProvider = FutureProvider<AdminStats>((ref) async {
   final reports = await reportRepo.getReports();
   final categories = await categoryRepo.getCategories();
 
-  final verified = accommodations.where((a) => a.isVerified).length;
-  final openReports = reports.where((r) => r.status == 'PENDING').length;
+  final verified = accommodations.where((a) => a.verified).length;
+  final openReports = reports.where((r) => r.status == 'pending').length;
 
   return AdminStats(
     totalAccommodations: accommodations.length,

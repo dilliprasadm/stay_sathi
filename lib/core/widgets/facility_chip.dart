@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_radius.dart';
+import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../../app/theme/app_dimensions.dart';
 import '../../models/facility.dart';
 
 class FacilityChip extends StatelessWidget {
@@ -38,7 +40,7 @@ class FacilityChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.ms, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerLow,
         border: Border.all(color: AppColors.surfaceContainer, width: 1),
@@ -49,7 +51,7 @@ class FacilityChip extends StatelessWidget {
         children: [
           Icon(
             _getIconData(facility.iconName),
-            size: 16,
+            size: AppDimensions.iconSm,
             color: AppColors.onSurfaceVariant,
           ),
           const SizedBox(width: 6),

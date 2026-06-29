@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../app/theme/app_radius.dart';
 
 class GlassContainer extends StatelessWidget {
   final Widget child;
@@ -15,7 +16,7 @@ class GlassContainer extends StatelessWidget {
   const GlassContainer({
     super.key,
     required this.child,
-    this.borderRadius = 16.0,
+    this.borderRadius = AppRadius.xl,
     this.blur = 15.0,
     this.color = Colors.white,
     this.border,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../../app/theme/app_dimensions.dart';
 import 'primary_button.dart';
 
 class EmptyState extends StatelessWidget {
@@ -37,7 +38,7 @@ class EmptyState extends StatelessWidget {
               ),
               child: Icon(
                 icon,
-                size: 48,
+                size: AppDimensions.iconLg + 16,
                 color: AppColors.onSurfaceVariant.withValues(alpha: 0.5),
               ),
             ),

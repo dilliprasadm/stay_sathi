@@ -74,7 +74,7 @@ class ReportCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              report.reportReason,
+              report.reason,
               style: AppTypography.titleMd.copyWith(
                 fontWeight: FontWeight.bold,
                 color: AppColors.onSurface,

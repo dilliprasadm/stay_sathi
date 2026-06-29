@@ -4,14 +4,14 @@ import '../../app/theme/app_typography.dart';
 
 class RatingWidget extends StatelessWidget {
   final double rating;
-  final int? reviewsCount;
+  final int? reviewCount;
   final double iconSize;
   final TextStyle? textStyle;
 
   const RatingWidget({
     super.key,
     required this.rating,
-    this.reviewsCount,
+    this.reviewCount,
     this.iconSize = 16.0,
     this.textStyle,
   });
@@ -36,10 +36,10 @@ class RatingWidget extends StatelessWidget {
                 color: AppColors.onSurface,
               ),
         ),
-        if (reviewsCount != null) ...[
+        if (reviewCount != null) ...[
           const SizedBox(width: 4),
           Text(
-            '($reviewsCount)',
+            '($reviewCount)',
             style: AppTypography.bodySm.copyWith(
               color: AppColors.onSurfaceVariant.withValues(alpha: 0.7),
             ),

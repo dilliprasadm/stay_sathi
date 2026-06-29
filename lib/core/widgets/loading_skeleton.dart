@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_radius.dart';
 import '../../app/theme/app_spacing.dart';
+import '../../app/theme/app_dimensions.dart';
 
 class LoadingSkeleton extends StatefulWidget {
   final double height;
@@ -61,16 +62,37 @@ class _LoadingSkeletonState extends State<LoadingSkeleton>
   }
 }
 
+
 class AccommodationCardSkeleton extends StatelessWidget {
   const AccommodationCardSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: AppColors.surfaceGradient,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.all(Radius.circular(AppRadius.xl)),
+        border: Border.all(color: Colors.white, width: 1.5),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const LoadingSkeleton(height: 180, borderRadius: AppRadius.xl),
+          const LoadingSkeleton(
+            height: AppDimensions.accommodationCardImageHeight,
+            borderRadius: AppRadius.xl,
+          ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(

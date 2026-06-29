@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_radius.dart';
+import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_typography.dart';
+import '../../app/theme/app_dimensions.dart';
+import 'glass_container.dart';
 
 class CustomSearchBar extends StatelessWidget {
   final String hintText;
@@ -23,18 +26,12 @@ class CustomSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+    return GlassContainer(
+      height: AppDimensions.searchBarHeight,
+      borderRadius: AppRadius.lg,
+      blur: 20,
+      color: Colors.white,
+      padding: EdgeInsets.zero,
       child: TextField(
         controller: controller,
         readOnly: readOnly,
@@ -52,7 +49,7 @@ class CustomSearchBar extends StatelessWidget {
             borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
             borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
           ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 12),
         ),
       ),
     );

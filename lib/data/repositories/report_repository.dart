@@ -6,7 +6,7 @@ abstract class ReportRepository {
   Future<Report> submitReport({
     required String accommodationId,
     required String accommodationName,
-    required String reportReason,
+    required String reason,
     required String description,
   });
   Future<Report> updateReportStatus(String reportId, String status);
@@ -18,27 +18,27 @@ class MockReportRepository implements ReportRepository {
       id: '201',
       accommodationId: '1',
       accommodationName: 'Sri Venkateswara Dharamshala',
-      reportReason: 'Incorrect Phone Number',
+      reason: 'Incorrect Phone Number',
       description: 'The phone number listed (+91 98765 43210) is wrong. The correct number is +91 99988 77766.',
-      status: 'PENDING',
+      status: 'pending',
       createdAt: DateTime.now().subtract(const Duration(days: 2)),
     ),
     Report(
       id: '202',
       accommodationId: '4',
       accommodationName: 'Ganga Kripa Pilgrim Guest House',
-      reportReason: 'Incorrect Pricing',
+      reason: 'Incorrect Pricing',
       description: 'The pricing has changed. It is no longer 450 INR; they are now charging 600 INR for double rooms.',
-      status: 'PENDING',
+      status: 'pending',
       createdAt: DateTime.now().subtract(const Duration(days: 1)),
     ),
     Report(
       id: '203',
       accommodationId: '5',
       accommodationName: 'Sadhana Ashram Retreat',
-      reportReason: 'Closed Permanently',
+      reason: 'Closed Permanently',
       description: 'I went to Tapovan yesterday and found out that this ashram is closed for renovations indefinitely.',
-      status: 'RESOLVED',
+      status: 'resolved',
       createdAt: DateTime.now().subtract(const Duration(days: 5)),
     ),
   ];
@@ -53,7 +53,7 @@ class MockReportRepository implements ReportRepository {
   Future<Report> submitReport({
     required String accommodationId,
     required String accommodationName,
-    required String reportReason,
+    required String reason,
     required String description,
   }) async {
     await Future.delayed(const Duration(milliseconds: 600));
@@ -61,9 +61,9 @@ class MockReportRepository implements ReportRepository {
       id: (_reports.length + 201).toString(),
       accommodationId: accommodationId,
       accommodationName: accommodationName,
-      reportReason: reportReason,
+      reason: reason,
       description: description,
-      status: 'PENDING',
+      status: 'pending',
       createdAt: DateTime.now(),
     );
     _reports.insert(0, report);

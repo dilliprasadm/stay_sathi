@@ -8,8 +8,10 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/widgets/primary_button.dart';
 import '../../../../data/repositories/report_repository.dart';
+import '../../../admin/presentation/providers/admin_providers.dart';
 import '../../../place_details/presentation/providers/place_details_providers.dart';
 
+/// Screen allowing users to report incorrect or outdated information for an accommodation.
 class ReportScreen extends ConsumerStatefulWidget {
   final String id;
 
@@ -29,14 +31,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   String? _selectedReason;
   bool _isLoading = false;
 
-  final List<String> _reasons = [
-    'Incorrect Phone Number',
-    'Incorrect Pricing',
-    'Closed Permanently / Renovating',
-    'Incorrect Location / Address',
-    'Incorrect Timings',
-    'Missing / Wrong Facilities',
-    'Other Issues',
+  // Aligned strictly to Stitch M3 design criteria
+  final List<String> _reasons = const [
+    'Incorrect phone number',
+    'Closed accommodation',
+    'Incorrect address',
+    'Incorrect pricing',
+    'Duplicate listing',
+    'Other',
   ];
 
   @override
@@ -46,9 +48,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   }
 
   void _submitReport(String accommodationName) async {
+    final scaffoldContext = context;
     if (_selectedReason == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a reason for reporting')),
+      ScaffoldMessenger.of(scaffoldContext).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a reason for reporting'),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
       return;
     }
@@ -63,17 +69,23 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         await repository.submitReport(
           accommodationId: widget.id,
           accommodationName: accommodationName,
-          reportReason: _selectedReason!,
+          reason: _selectedReason!,
           description: _descriptionController.text.trim(),
         );
 
-        if (mounted) {
-          context.go('/report-success');
+        if (scaffoldContext.mounted) {
+          // Invalidate admin reports list if admin features exist
+          ref.invalidate(adminReportsProvider);
+          
+          scaffoldContext.go('/report-success?accommodationId=${widget.id}');
         }
       } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to submit report. Please try again.')),
+        if (scaffoldContext.mounted) {
+          ScaffoldMessenger.of(scaffoldContext).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to submit report. Please try again.'),
+              behavior: SnackBarBehavior.floating,
+            ),
           );
         }
       } finally {
@@ -100,6 +112,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         }
 
         return Scaffold(
+          backgroundColor: Colors.white,
           appBar: AppBar(
             title: Text(
               'Report Incorrect Info',
@@ -118,8 +131,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Header Card
+                    // Originating Accommodation Header Card
                     Container(
+                      width: double.infinity,
                       padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceContainerLow,
@@ -129,7 +143,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            place.name,
+                            place.title,
                             style: AppTypography.titleMd.copyWith(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 4),
@@ -142,7 +156,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
-                    // Selector
+                    // Reason Selector
                     Text(
                       'What is incorrect?',
                       style: AppTypography.titleMd.copyWith(fontWeight: FontWeight.bold),
@@ -168,34 +182,28 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                     ),
                     const SizedBox(height: AppSpacing.lg),
 
-                    // Description text box
+                    // Optional Description Text Area
                     Text(
-                      'Details / Correction',
+                      'Details / Correction (Optional)',
                       style: AppTypography.titleMd.copyWith(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     TextFormField(
                       controller: _descriptionController,
                       maxLines: 5,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please provide description details about what is wrong';
-                        }
-                        return null;
-                      },
                       decoration: const InputDecoration(
-                        hintText: 'Describe what information is wrong. If possible, provide correct details (e.g. the correct phone number or timings).',
+                        hintText: 'Describe what information is incorrect and provide correct details if available.',
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
 
-                    // Submit Trigger
+                    // Submit Button (Disabled while loading)
                     SizedBox(
                       width: double.infinity,
                       child: PrimaryButton(
                         text: 'Submit Report',
                         isLoading: _isLoading,
-                        onPressed: () => _submitReport(place.name),
+                        onPressed: _isLoading ? null : () => _submitReport(place.title),
                         icon: Icons.send,
                       ),
                     ),
