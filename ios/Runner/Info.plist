@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>StaySathi needs access to your location to find and display nearby pilgrim stays, ashrams, and dharamshalas.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>StaySathi needs access to your location to find and display nearby pilgrim stays, ashrams, and dharamshalas.</string>
 </dict>
 </plist>
